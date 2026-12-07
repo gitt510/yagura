@@ -114,6 +114,16 @@ yagura --json | jq '.repos[] | select(.changed > 0 or .main_ahead > 0 or .main_b
 | `--interval <dur>` | override `repos.interval` for this run |
 | `-h`, `--help` | print the usage to stdout and exit 0 |
 
+## Agent skill
+
+- `skills/all-zero` walks the repos that are not clean, one at a time with the user, until every count is 0
+- The repository is a Claude Code plugin marketplace; installed, the skill runs as `/yagura:all-zero`
+
+```
+/plugin marketplace add gitt510/yagura
+/plugin install yagura@yagura
+```
+
 ## Development
 
 - `just test` runs the test suite; `just check` runs gofmt, go vet, and golangci-lint
