@@ -26,10 +26,6 @@ const (
 	cross    = "┼"
 
 	cursorMark = "▸"
-
-	// indent is the left margin of the screen, aligned vertically with the leading
-	// space of the status bar
-	indent = " "
 )
 
 type colDef struct {
@@ -163,9 +159,10 @@ func buildTable(rs []render.Row, th theme) table {
 		if r.Group != group {
 			if group != "" {
 				t.push(group, t.bottom())
+				// A blank line between groups; the box's own padding covers the first
+				t.push(r.Group, "")
 			}
 			group = r.Group
-			t.push(group, "")
 			t.push(group, th.group.Render(group)+th.groupCount.Render(" · "+countLabel(counts[group], "repo")))
 			t.push(group, t.top())
 			t.push(group, t.headerRow(headersOf(cols), rightsOf(cols)))
@@ -205,7 +202,6 @@ func buildBranchTable(repo string, head render.Row, rs []render.BranchRow, th th
 	}
 
 	t := table{widths: widths, th: th}
-	t.push(repo, "")
 	t.push(repo, th.dim.Render("repos › ")+th.group.Render(repo)+th.groupCount.Render(" · "+countLabel(len(rs), "branch")))
 	tree := th.dim.Render("clean")
 	if head.Changed != "0" && !render.Absent(head.Changed) {
@@ -300,12 +296,11 @@ func rightsOf(cols []colDef) []bool {
 }
 
 // renderLine assembles one line. When selected, the background covers only the
-// inside of the border. Every line gets the indent, aligning the screen's left
-// vertical line with the status bar.
+// inside of the border. The left margin comes from the box the table sits in.
 func (t table) renderLine(i int, selected bool, width int) string {
 	l := t.lines[i]
 	if l.kind == lineChrome {
-		return clip(indent+l.text, width)
+		return clip(l.text, width)
 	}
 
 	pads := lipgloss.NewStyle()
@@ -316,7 +311,6 @@ func (t table) renderLine(i int, selected bool, width int) string {
 	}
 
 	var b strings.Builder
-	b.WriteString(indent)
 	for i, c := range l.cells {
 		// The outer border keeps its plain color; the inner dividers inherit the
 		// background so the band is not cut
