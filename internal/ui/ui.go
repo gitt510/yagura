@@ -72,7 +72,7 @@ type model struct {
 
 	infos []gitinfo.Info
 
-	// The last o (open in tmux) outcome, shown in the footer until the
+	// The last o (open in tmux) outcome, flashed in the status bar until the
 	// next refresh
 	openMsg string
 	openErr bool
@@ -451,11 +451,11 @@ func (m *model) snapCursor(step int) {
 	}
 }
 
-// bodyHeight is the number of lines available for the tables, excluding the
-// footer (rule + notices + status bar). Column headings live
-// inside each table's border.
+// bodyHeight is the number of lines available for the tables inside their
+// box, excluding the box's own borders, the notices panel, and the footer
+// (rule + status bar). Column headings live inside each table's border.
 func (m *model) bodyHeight() int {
-	h := m.height - 2 - len(m.noticeLines())
+	h := m.height - 2 - 2 - len(m.noticesPanel())
 	if h < 1 {
 		h = 1
 	}
@@ -506,20 +506,31 @@ func (m *model) View() string {
 			body = append(body, "")
 			continue
 		}
-		body = append(body, p.tbl.renderLine(idx, idx == p.cursor, m.width))
+		body = append(body, p.tbl.renderLine(idx, idx == p.cursor, boxInner(m.width)))
 	}
 
+	title := "repos"
+	if m.inBranches() {
+		title = "branches"
+	}
+	out := renderBox(m.th, title, body, m.width)
+	if out == nil {
+		out = body
+	}
 	if m.showHelp {
-		m.overlayHelp(body, h)
+		m.overlayHelp(out, len(out))
 	}
 
-	out := body
-
-	// Seat the footer on the board with a rule
+	out = append(out, m.noticesPanel()...)
+	// Seat the status bar on the board with a rule
 	out = append(out, m.th.border.Render(strings.Repeat(barH, m.width)))
-	out = append(out, m.noticeLines()...)
 	out = append(out, m.statusBar())
 	return strings.Join(out, "\n")
+}
+
+// noticesPanel is the notices box, nil when nothing is standing to report.
+func (m *model) noticesPanel() []string {
+	return renderNotices(m.th, m.notices(), m.width)
 }
 
 // helpRows lists the key bindings. It is the source of truth for the help
@@ -598,36 +609,22 @@ func formatInterval(d time.Duration) string {
 
 func isDigit(b byte) bool { return b >= '0' && b <= '9' }
 
-// stateW is the width of the leading slot on each footer line. idle / warn /
-// note all take the same width, so the │ separator after them lines up
-// vertically.
+// stateW is the width of the leading state slot (idle or the spinner) in the
+// status bar, fixed so nothing to its right shifts.
 const stateW = len(" idle")
 
-// noticeLine turns a notice into a line with the same grammar as the bar
-// (state slot + │ + text).
-func (m *model) noticeLine(st lipgloss.Style, tag, s string) string {
-	sep := m.th.hint.Render(" │ ")
-	return clip(st.Render(pad(indent+tag, stateW, false))+sep+st.Render(s), m.width)
-}
-
-// noticeLines are the annotations above the status bar.
-func (m *model) noticeLines() []string {
-	var lines []string
+// notices are the standing conditions for the notices panel. The outcome of
+// o is not one of them: it is a reply to a key press and flashes in the
+// status bar instead.
+func (m *model) notices() []notice {
+	var ns []notice
 	for _, w := range m.opts.Warnings {
-		lines = append(lines, m.noticeLine(m.th.warnNote, "warn", w))
+		ns = append(ns, notice{"warn", w})
 	}
 	if len(m.failed) > 0 {
-		lines = append(lines, m.noticeLine(m.th.warnNote, "warn",
-			"fetch failed: "+strings.Join(m.failed, ", ")))
+		ns = append(ns, notice{"warn", "fetch failed: " + strings.Join(m.failed, ", ")})
 	}
-	if m.openMsg != "" {
-		st, tag := m.th.note, "note"
-		if m.openErr {
-			st, tag = m.th.warnNote, "warn"
-		}
-		lines = append(lines, m.noticeLine(st, tag, m.openMsg))
-	}
-	return lines
+	return ns
 }
 
 // cleanCount is how many repos are clean and in sync.
@@ -669,13 +666,25 @@ func (m *model) statusBar() string {
 	}
 
 	right := m.th.hint.Render("? help  q quit ")
+	// The outcome of o flashes where the key hint sits, until the next refresh
+	if m.openMsg != "" {
+		st := m.th.note
+		if m.openErr {
+			st = m.th.warnNote
+		}
+		right = st.Render(m.openMsg + " ")
+	}
 
-	// Drop the key hint when there is not enough width; more readable than
-	// showing a truncated string
+	// Without room, drop the key hint (more readable than a truncated one) but
+	// only shorten a flash, which the user is waiting to read
 	fill := m.width - lipgloss.Width(left) - lipgloss.Width(right)
 	if fill < 2 {
-		right = ""
-		fill = m.width - lipgloss.Width(left)
+		if m.openMsg != "" {
+			right = ansi.Truncate(right, max(m.width-lipgloss.Width(left)-2, 0), "…")
+		} else {
+			right = ""
+		}
+		fill = m.width - lipgloss.Width(left) - lipgloss.Width(right)
 	}
 	if fill < 1 {
 		fill = 1

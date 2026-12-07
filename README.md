@@ -28,7 +28,8 @@ roots.
 - `enter` (or `l`) opens the focused repo's branch list; `esc` (or `h`) steps back to the repos table
 - The branch list shows the working tree in one line, then one row per branch: `BRANCH` (`*` on the checked-out one), `WHERE` (`default` / `wip` / `local-only` / `remote-only`, plus `· gone`), `PUSH ↑` / `PULL ↓` (against `origin/<same name>`; `-` when either side is missing), `LAST COMMIT`
 - The default branch leads the branch list; the rest follow by name
-- `o` opens the focused repo, or the one whose branches are shown, as a new window in the `repos.tmux-session` session (created if missing), with the repo path as cwd; the outcome lands in the footer
+- Standing problems (a root that does not resolve, failed fetches) are listed in a `notices` box under the table, which disappears when there are none; past three it folds the rest into `+N more`
+- `o` opens the focused repo, or the one whose branches are shown, as a new window in the `repos.tmux-session` session (created if missing), with the repo path as cwd; the outcome flashes in the status bar
 
 ## JSON output
 
