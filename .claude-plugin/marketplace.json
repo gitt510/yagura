@@ -1,0 +1,15 @@
+{
+  "name": "yagura",
+  "owner": {
+    "name": "Taichi Goto",
+    "url": "https://github.com/gitt510"
+  },
+  "plugins": [
+    {
+      "name": "yagura",
+      "source": "./",
+      "description": "Agent skill (all-zero) for bringing every repo yagura watches to zero"
+    }
+  ],
+  "description": "Agent skill (all-zero) for bringing every repo yagura watches to zero"
+}

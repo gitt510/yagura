@@ -1,0 +1,10 @@
+{
+  "name": "yagura",
+  "description": "Agent skill (all-zero) for bringing every repo yagura watches to zero",
+  "author": {
+    "name": "Taichi Goto",
+    "url": "https://github.com/gitt510"
+  },
+  "repository": "https://github.com/gitt510/yagura",
+  "keywords": ["yagura", "git"]
+}
